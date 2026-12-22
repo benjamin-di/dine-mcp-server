@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) over the tool surface.
 
+## [2.0.3] - 2026-12-23
+
+### Security
+
+- Update `filelock` (4.3 or later is now required), `dnspython`, `opentelemetry-api` and `pydantic-settings` to versions with published security fixes.
+- Update the development tools `vite`, `cross-spawn`, `hono` and `@hono/node-server`, and rebuild the availability app with them.
+
+### Upgrade
+
+- Action required: none.
+- Rollback: compatible with 2.0.2.
+
 ## [2.0.2] - 2026-11-26
 
 ### Fixed
