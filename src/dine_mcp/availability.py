@@ -135,12 +135,21 @@ class VenueInfoCache:
         self._items.pop(ref.alias, None)
         return None
 
-    def put(self, venue: ProviderVenue) -> None:
+    def put(self, venue: ProviderVenue, requested: ProviderVenueRef | None = None) -> None:
+        """Cache under the provider's own ref and, when it differs, the ref that was asked for.
+
+        Providers may canonicalise a stored ref (SevenRooms lower-cases it); without the requested
+        alias every later lookup would miss and refetch the venue's metadata and rules.
+        """
         now = clock.monotonic()
         self._items = {key: item for key, item in self._items.items() if now - item[0] < VENUE_INFO_TTL}
-        if venue.ref.alias not in self._items and len(self._items) >= CACHE_LIMIT:
-            del self._items[min(self._items, key=lambda key: self._items[key][0])]
-        self._items[venue.ref.alias] = (now, venue)
+        aliases = [venue.ref.alias]
+        if requested is not None and requested.alias != venue.ref.alias:
+            aliases.append(requested.alias)
+        for alias in aliases:
+            if alias not in self._items and len(self._items) >= CACHE_LIMIT:
+                del self._items[min(self._items, key=lambda key: self._items[key][0])]
+            self._items[alias] = (now, venue)
 
 
 def iso(epoch: float) -> str:
@@ -292,7 +301,7 @@ class Checker:
         info = self.planner.venue_info.get(task.ref)
         if info is None:
             info = await task.provider.get_venue(task.ref, self.person)
-            self.planner.venue_info.put(info)
+            self.planner.venue_info.put(info, task.ref)
         return info
 
     async def check(self, task: Task) -> None:

@@ -141,7 +141,7 @@ class DineService:
             if exc.status is VenueStatus.UNKNOWN_VENUE:
                 return Resolution([], [], "The provider has no venue at this link.")
             return Resolution([], [], f"The provider could not be asked now ({exc.status.value}); retry later.")
-        self.venue_info.put(venue)
+        self.venue_info.put(venue, ref)
         venue_id = self.resolver.save_from_provider(venue)
         return Resolution([{"venue_id": venue_id, "confidence": 1.0, "evidence": "booking link"}], [])
 
@@ -231,7 +231,7 @@ class DineService:
                 except ProviderError as exc:
                     details.append({"provider": ref.provider, "status": exc.status.value})
                     continue
-                self.venue_info.put(info)
+                self.venue_info.put(info, ref)
                 details.append(
                     {
                         "provider": ref.provider,

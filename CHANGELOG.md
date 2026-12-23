@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) over the tool surface.
 
+## [2.0.4] - 2026-12-23
+
+### Changed
+
+- Update the public mirror's GitHub Actions (`actions/checkout` 7.0.1, `astral-sh/setup-uv` 10.4.0, `actions/setup-node` 7.1.0), pinned to their tag commits.
+
+### Fixed
+
+- Reuse cached venue metadata when a booking link uses a mixed-case reference. SevenRooms reports its own lower-case key, so such venues refetched their metadata on every availability check and planning ignored their cached party-size and booking-window rules.
+- Spread the six concise slots per day evenly across the requested window instead of keeping the earliest six, so an 18:00-21:30 search no longer shows only 18:00-19:15.
+
+### Upgrade
+
+- Action required: none.
+- Rollback: compatible with 2.0.3.
+
 ## [2.0.3] - 2026-12-23
 
 ### Security

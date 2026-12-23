@@ -160,6 +160,26 @@ class Channel:
         }
 
 
+def spread_per_day(slots: list[Slot], limit: int) -> list[Slot]:
+    """At most ``limit`` slots per calendar day, spread evenly from the day's first to its last.
+
+    Keeping only the earliest slots would hide the later part of the requested window.
+    """
+    by_day: dict[str, list[int]] = {}
+    for index, slot in enumerate(slots):
+        by_day.setdefault(slot.start[:10], []).append(index)
+    chosen: set[int] = set()
+    for indexes in by_day.values():
+        count = len(indexes)
+        if count <= limit:
+            chosen.update(indexes)
+        elif limit == 1:
+            chosen.add(indexes[0])
+        elif limit > 1:
+            chosen.update(indexes[round(n * (count - 1) / (limit - 1))] for n in range(limit))
+    return [slot for index, slot in enumerate(slots) if index in chosen]
+
+
 @dataclass
 class VenueResult:
     """Availability of one venue through one channel."""
@@ -185,13 +205,7 @@ class VenueResult:
         slots = self.slots
         omitted = 0
         if max_slots_per_day is not None:
-            kept: list[Slot] = []
-            per_day: dict[str, int] = {}
-            for slot in slots:
-                day = slot.start[:10]
-                per_day[day] = per_day.get(day, 0) + 1
-                if per_day[day] <= max_slots_per_day:
-                    kept.append(slot)
+            kept = spread_per_day(slots, max_slots_per_day)
             omitted = len(slots) - len(kept)
             slots = kept
         return {
