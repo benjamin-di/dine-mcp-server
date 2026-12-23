@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) over the tool surface.
 
+## [2.1.0] - 2026-12-23
+
+### Added
+
+- Each slot now has its own `booking_link` at that slot's date, time and party size for SevenRooms, TableCheck and ResDiary. You still pick the slot and enter your details (and a card where `requires_card`) on the provider page.
+- Results gain `bookable_via` (`link`, `phone`, `contact` or null), saying whether to book through the booking page, by phone or through another contact. Text results name the contact when the page cannot take the booking (for example, a party too large to book online).
+- `dine_status` shows 90-day booking signals per provider: how many venues seen live with bookable slots had card-free slots, only card-guaranteed slots or a bot check, and for how many that is unknown (only SevenRooms reports cards and bot checks). Only the provider venue reference, these flags and the UTC day are stored; no person, query, slot or exact time. See `docs/PERMISSIONS.md`.
+
+### Upgrade
+
+- Action required: none. The state database gains a `booking_signals` table on first start.
+- Rollback: compatible with 2.0.4, which ignores the new table.
+
 ## [2.0.4] - 2026-12-23
 
 ### Changed

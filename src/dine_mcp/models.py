@@ -7,9 +7,12 @@ JSON shape tools return (open: clients must ignore keys they do not know).
 from __future__ import annotations
 
 import dataclasses
+import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
+
+PHONE = re.compile(r"\+?\(?\d[\d\s().-]{6,}")  # one contact entry that is only a phone number
 
 
 class AccessMode(StrEnum):
@@ -133,6 +136,7 @@ class ProviderVenue:
     experiences: tuple[str, ...] = ()
     booking_url: str | None = None
     currency: str | None = None
+    bot_check: bool | None = None  # the provider's booking page asks for a reCAPTCHA (None: unknown)
     extra: dict[str, Any] = field(default_factory=dict, compare=False)  # provider-specific ids (e.g. shop id)
 
 
@@ -201,6 +205,16 @@ class VenueResult:
     contact: str | None = None  # contact_only / party_too_large: phone or website
     note: str | None = None
 
+    def bookable_via(self) -> str | None:
+        """How the person books: the booking page ("link"), by phone, or through another contact."""
+        offline = self.status in (VenueStatus.CONTACT_ONLY, VenueStatus.PARTY_TOO_SMALL, VenueStatus.PARTY_TOO_LARGE)
+        if self.booking_link and not offline:
+            return "link"
+        if self.contact:
+            parts = (part.strip() for part in self.contact.split(";"))
+            return "phone" if any(PHONE.fullmatch(part) for part in parts) else "contact"
+        return None  # the page cannot take this booking and no contact is known
+
     def to_dict(self, *, max_slots_per_day: int | None = None) -> dict[str, Any]:
         slots = self.slots
         omitted = 0
@@ -220,6 +234,7 @@ class VenueResult:
             "observed_at": self.observed_at,
             "served_from": self.served_from,
             "booking_link": self.booking_link.to_dict() if self.booking_link else None,
+            "bookable_via": self.bookable_via(),
             "opens_at": self.opens_at,
             "min_party": self.min_party,
             "max_party": self.max_party,

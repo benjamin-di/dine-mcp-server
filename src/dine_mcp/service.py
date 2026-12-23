@@ -26,6 +26,7 @@ from .availability import (
     Query,
     Task,
     VenueInfoCache,
+    add_slot_links,
     contact_result,
     listing_result,
     signed_in_result,
@@ -38,7 +39,7 @@ from .models import AccessMode, ProviderVenueRef, SlotKind, VenueResult, VenueSt
 from .places import Place, PlaceSourceError
 from .providers.base import Provider, VenueSearch, Window
 from .resolver import Resolution, Resolver
-from .state import Store
+from .state import SIGNAL_DAYS, Store
 from .transport import ProviderError
 
 log = logging.getLogger("dine.service")
@@ -350,6 +351,9 @@ class DineService:
                 # Planning another venue may have consumed the deadline before the
                 # checker started. Existing observations still belong in this result.
                 task.result = Checker(self.planner, person, query).expired(task)
+            info = self.venue_info.get(task.ref)
+            add_slot_links(task, info)
+            self.note_booking_signal(task, info)
         results.extend(task.result for task in tasks if task.result is not None)
         order = {venue_id: index for index, venue_id in enumerate(venue_ids)}
         results.sort(key=lambda r: order.get(r.venue_id, 99))
@@ -461,6 +465,32 @@ class DineService:
                     log.warning("canary failed", extra={"provider": key, "error": type(exc).__name__})
         return self.status(transports)
 
+    def note_booking_signal(self, task: Task, info: Any) -> None:
+        """Record, per venue, whether a live look with bookable slots showed card-free slots and a bot check.
+
+        "live" means at least one requested day was fetched now; other days may come from the cache. Only
+        the bookable slots matching this query count, so card_only describes the window that was asked.
+        """
+        result = task.result
+        if result is None or result.served_from != "live":
+            return
+        bookable = [slot for slot in result.slots if slot.kind is SlotKind.BOOKABLE]
+        if not bookable:
+            return
+        known = [slot.requires_card for slot in bookable if slot.requires_card is not None]
+        card_free = (False in known) if known else None  # most providers never say
+        card_only = (len(known) == len(bookable) and all(known)) if known else None
+        try:
+            self.store.note_booking_signal(
+                task.ref.provider,
+                (info.ref.ref if info else task.ref.ref),
+                card_free=card_free,
+                card_only=card_only,
+                bot_check=info.bot_check if info else None,
+            )
+        except Exception as exc:  # a counter never fails an availability answer
+            log.warning("booking signal not stored", extra={"error": type(exc).__name__})
+
     def status(self, transports: dict[str, Any]) -> dict[str, Any]:
         providers = []
         for key, state in sorted(self.effective.items()):
@@ -487,6 +517,7 @@ class DineService:
             "providers": providers,
             "regions": sorted(self.regions),
             "cache": {"observations": len(self.cache)},
+            "booking_signals": {"window_days": SIGNAL_DAYS, "providers": self.store.booking_signals()},
             "website_discovery": {
                 "enabled": self.resolver.websites is not None,
                 **(self.resolver.websites.transport.budget() if self.resolver.websites is not None else {}),

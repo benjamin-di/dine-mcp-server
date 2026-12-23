@@ -6,7 +6,9 @@
   request (2 is rejected). ``type == "book"`` with an access id is bookable; ``type == "request"`` is a request slot.
   A closed day is an empty list. Beyond the window and above the party maximum the answer looks like
   "sold out" (request entries only), so both are decided from the venue settings before asking.
-- Link: ``/explore/<key>/reservations/create/search/?date&party_size&start_time``.
+- Link: ``/explore/<key>/reservations/create/search/?date&party_size&start_time``; the guest still picks
+  the slot and enters their details (and a card where required) on that page.
+- Bot check: ``venue_info.invisible_recaptcha_enabled`` and ``widget_settings.recaptchaOn`` are per venue.
 """
 
 from __future__ import annotations
@@ -33,6 +35,13 @@ def range_batches(dates: Iterable[date]) -> list[list[date]]:
     for batch in batches(dates, DAYS_PER_REQUEST):
         planned.extend([[day] for day in batch] if len(batch) == 2 else [batch])
     return planned
+
+
+def bot_check(*flags: Any) -> bool | None:
+    """True when any per-venue reCAPTCHA flag is on; unknown unless every flag is a plain boolean."""
+    if any(flag is True for flag in flags):
+        return True
+    return False if all(flag is False for flag in flags) else None
 
 
 class SevenRooms:
@@ -93,6 +102,7 @@ class SevenRooms:
             rules=rules,
             booking_url=f"{BASE}/reservations/{info.get('url_key') or key}",
             currency=info.get("currency_code"),
+            bot_check=bot_check(info.get("invisible_recaptcha_enabled"), settings.get("recaptchaOn")),
         )
 
     def cost(self, ref: ProviderVenueRef, window: Window) -> int:

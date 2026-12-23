@@ -69,7 +69,12 @@ returned during provider pushback, with their observation time and cache origin 
 
 A person's id selects their daily share of provider requests. It does not create a private
 copy of restaurant data or a separate provider account. `dine_status` exposes aggregate
-provider health and budget usage, never the roster or another person's individual usage.
+provider health, budget usage and per-provider booking-signal totals, never the roster, venue
+references or another person's individual usage. Booking signals keep, per provider venue last
+seen live with bookable slots, whether it had card-free or only card-guaranteed slots and a bot
+check, with the UTC day only. No person, query or slot is kept; rows older than 90 days are
+removed on write and at startup and periodic cleanup. On a single-person server they still show
+which venues were checked in that window.
 Google-derived contact and booking channels expire with the seven-day place cache. Reads filter
 expired channels; startup and periodic cleanup remove expired persisted data. There is no stored
 personal booking history, diner profile or signed-in provider session.
@@ -86,7 +91,7 @@ Signed-in providers, per-person account storage and a Connections page require a
 
 Treat the entire `DINE_STATE_DIR`, including SQLite journal files, as private. It contains
 opaque person ids, optional display names entered by the operator, individual budget counters,
-public venue data and provider pause state. On Unix, keep the state directory owned by the
+public venue data, per-venue booking signals and provider pause state. On Unix, keep the state directory owned by the
 server user with mode `0700`, and its database and users file with mode `0600`. The application
 requests those modes; the operator must ensure the filesystem enforces them. Back up and
 restore the directory with the same access controls.

@@ -555,6 +555,28 @@ class Checker:
             out.note = "; ".join(dict.fromkeys(notes))[:300]
 
 
+def add_slot_links(task: Task, venue: ProviderVenue | None = None) -> None:
+    """Give each slot the provider's link at that slot's own date and time, where the link carries a time."""
+    result = task.result
+    if result is None or not result.slots:
+        return
+    venue = venue or ProviderVenue(task.ref, task.venue_name)
+    linked: list[Slot] = []
+    for index, slot in enumerate(result.slots):
+        if slot.booking_link is None:
+            try:
+                at = datetime.fromisoformat(slot.start)
+                link = task.provider.booking_link(venue, at.date(), at.time().replace(tzinfo=None), slot.party_size)
+            except Exception as exc:  # the remaining slots keep the venue's link only
+                log.warning("slot link failed", extra={"provider": task.ref.provider, "error": type(exc).__name__})
+                linked.extend(result.slots[index:])
+                break
+            if "time" in link.prefills:
+                slot = replace(slot, booking_link=link)
+        linked.append(slot)
+    result.slots = linked
+
+
 def listing_result(venue_id: str, name: str, channel: str, url: str | None, text: str | None) -> VenueResult:
     return VenueResult(
         venue_id=venue_id,

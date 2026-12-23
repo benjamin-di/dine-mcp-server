@@ -74,10 +74,14 @@ def availability(result: dict[str, Any]) -> str:
         if item.get("note"):
             head += f". {item['note']}"
         link = item.get("booking_link")
-        if link:
-            head += f" Book: {link['url']}"
-        elif item.get("contact"):
+        if item.get("bookable_via") in ("phone", "contact") or (not link and item.get("contact")):
             head += f" Contact: {item['contact']}"
+        elif link and item.get("bookable_via") is None:
+            head += f" Venue page (cannot take this booking): {link['url']}"
+        elif link:
+            head += f" Book: {link['url']}"
+            if any(slot.get("booking_link") for slot in item["slots"]):
+                head += " (each slot's own link, at its time, is in the structured result)"
         lines.append(head)
     return "\n".join(lines)
 
@@ -94,6 +98,14 @@ def status(result: dict[str, Any]) -> str:
         if p.get("check"):
             extra += f", canary {p['check']['status']} ({p['check']['age_seconds']}s ago)"
         lines.append(f"- {p['name']}: {p['access_mode']}, {p['maturity']}, {state}{extra}")
+    signals = result.get("booking_signals") or {}
+    for key, counts in (signals.get("providers") or {}).items():
+        lines.append(
+            f"- Booking signals, {signals.get('window_days')} days, {key}: {counts['venues']} venues,"
+            f" {counts['card_free']} with card-free slots, {counts['card_only']} card only"
+            f" ({counts['card_unknown']} unknown), {counts['bot_check']} with a bot check"
+            f" ({counts['bot_check_unknown']} unknown)"
+        )
     discovery = result.get("website_discovery", {})
     if discovery.get("enabled"):
         lines.append(

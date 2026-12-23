@@ -7,6 +7,9 @@
   longer is the place id (in ``venues`` and ``aliases``).
 - ``budgets`` / ``breakers``: per provider per UTC day, and each person's share; breaker state survives
   restarts so a provider that pushed back is left alone.
+- ``booking_signals``: per provider venue last seen live with bookable slots (UTC day, kept
+  ``SIGNAL_DAYS``): whether it had card-free or only card-guaranteed slots and a bot check (NULL:
+  unknown). No person, query, slot or exact time is kept.
 
 Nothing personal is stored beyond the roster's opaque person ids.
 """
@@ -23,7 +26,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -45,8 +48,12 @@ CREATE TABLE IF NOT EXISTS budgets (
 CREATE TABLE IF NOT EXISTS breakers (
     provider TEXT PRIMARY KEY, open_until REAL NOT NULL, strikes INTEGER NOT NULL, reason TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS canaries (provider TEXT PRIMARY KEY, checked_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS booking_signals (
+    provider TEXT NOT NULL, ref TEXT NOT NULL, card_free INTEGER, card_only INTEGER, bot_check INTEGER,
+    seen_day TEXT NOT NULL, PRIMARY KEY (provider, ref));
 """
 ALL = "*"  # the budgets row for everyone behind the egress IP
+SIGNAL_DAYS = 90  # booking signals describe venues seen live in this many UTC days
 
 
 def valid_person(person: object) -> bool:
@@ -55,6 +62,11 @@ def valid_person(person: object) -> bool:
 
 def today() -> str:
     return datetime.now(UTC).date().isoformat()
+
+
+def signal_cutoff() -> str:
+    """The first UTC day still inside the booking-signal window."""
+    return (datetime.now(UTC).date() - timedelta(days=SIGNAL_DAYS - 1)).isoformat()
 
 
 @dataclass(frozen=True)
@@ -178,6 +190,7 @@ class Store:
             db.execute("DELETE FROM website_cache WHERE expires_at <= ?", (time.time(),))
             if not self.website_discovery:
                 db.execute("DELETE FROM website_cache")
+            db.execute("DELETE FROM booking_signals WHERE seen_day < ?", (signal_cutoff(),))
             for venue_id, data in db.execute("SELECT venue_id, data FROM venues").fetchall():
                 before = json.loads(data)
                 after = self._fresh_record(dict(before))
@@ -221,6 +234,33 @@ class Store:
                 "INSERT OR REPLACE INTO website_cache VALUES (?,?,?,?)", (place_id, url, json.dumps(urls), expires_at)
             )
             db.execute("DELETE FROM website_cache WHERE expires_at <= ?", (time.time(),))
+
+    # --- booking signals (per venue, never per person) ------------------------------------------------
+
+    def note_booking_signal(
+        self, provider: str, ref: str, *, card_free: bool | None, card_only: bool | None, bot_check: bool | None
+    ) -> None:
+        """Keep what the latest live look with bookable slots showed: no person, slot or exact time."""
+        flags = [None if flag is None else int(flag) for flag in (card_free, card_only, bot_check)]
+        with self._tx() as db:
+            db.execute(
+                "INSERT INTO booking_signals VALUES (?,?,?,?,?,?) ON CONFLICT(provider, ref) DO UPDATE SET"
+                " card_free=excluded.card_free, card_only=excluded.card_only, bot_check=excluded.bot_check,"
+                " seen_day=excluded.seen_day",
+                (provider, ref.lower(), *flags, today()),
+            )
+            db.execute("DELETE FROM booking_signals WHERE seen_day < ?", (signal_cutoff(),))
+
+    def booking_signals(self) -> dict[str, dict[str, int]]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT provider, COUNT(*), SUM(card_free IS 1), SUM(card_only IS 1), SUM(card_free IS NULL),"
+                " SUM(bot_check IS 1), SUM(bot_check IS NULL) FROM booking_signals WHERE seen_day >= ?"
+                " GROUP BY provider ORDER BY provider",
+                (signal_cutoff(),),
+            ).fetchall()
+        keys = ("venues", "card_free", "card_only", "card_unknown", "bot_check", "bot_check_unknown")
+        return {row[0]: dict(zip(keys, (int(v or 0) for v in row[1:]), strict=True)) for row in rows}
 
     # --- budgets and breakers -------------------------------------------------------------------------
 

@@ -74,8 +74,8 @@ uvx dine-mcp check v_abc123def456 --date 2026-11-06 --from-time 18:00 --to-time 
 |---|---|
 | `dine_find_venue(name, area, country \| url \| google_place_id, limit)` | Identifies one restaurant and its booking channels. Ambiguous names return candidates with their Google place ids, never a guess. A booking link is only matched against known providers, never fetched. |
 | `dine_get_venue(venue_id)` | The venue in full: each provider's booking rules (days ahead, party size limits), booking links, opening hours. |
-| `dine_check_availability(venue_ids ≤5, date_from, date_to ≤7 days, time_from, time_to, party_size, kinds, response_format)` | One result per venue and channel: slots in the venue's time zone, coverage, `observed_at`, the booking link. |
-| `dine_status(check=false)` | Providers, budgets and pauses. Optional paced canaries share a durable 15-minute cooldown. |
+| `dine_check_availability(venue_ids ≤5, date_from, date_to ≤7 days, time_from, time_to, party_size, kinds, response_format)` | One result per venue and channel: slots in the venue's time zone, coverage, `observed_at`, the booking link and `bookable_via` (`link`, `phone` or `contact`). Where the provider's page takes a time, each slot has its own link at that date, time and party size; you still pick the slot there and enter your details (and a card if `requires_card`). |
+| `dine_status(check=false)` | Providers, budgets and pauses, and 90-day booking signals per provider (venues seen with card-free slots, card-only slots or a bot check; no people). Optional paced canaries share a durable 15-minute cooldown. |
 
 All tools are read-only. Every result also comes as short text for clients that show only text.
 
