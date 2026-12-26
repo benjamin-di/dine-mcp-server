@@ -1,13 +1,13 @@
 [project]
 name = "dine-mcp"
-version = "2.1.0"
-description = "Restaurant table availability across booking systems (SevenRooms, TableCheck, ResDiary, …) as an MCP server"
+version = "2.1.1"
+description = "Compare restaurant availability across SevenRooms, TableCheck and ResDiary. Read-only MCP server and CLI with booking links."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "benjamin-di" }]
 requires-python = ">=3.12"
-keywords = ["mcp", "restaurant", "reservations", "availability", "sevenrooms", "tablecheck", "resdiary"]
+keywords = ["mcp", "mcp-server", "restaurant-reservations", "restaurant", "reservations", "availability", "sevenrooms", "tablecheck", "resdiary"]
 dependencies = [
     # FastMCP 4 (MCP SDK 2): stateless JSON over streamable HTTP, or stdio. Compatible with the place source.
     "fastmcp==4.1.4",

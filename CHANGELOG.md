@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) over the tool surface.
 
+## [2.1.1] - 2026-12-26
+
+### Fixed
+
+- Replace the expired availability example and stale setup instructions. Show how to connect a client, compare restaurants and interpret incomplete results.
+- Separate server configuration from the quick start and align the Compose example with this release.
+
+### Upgrade
+
+- Action required: none.
+- Rollback: compatible with 2.1.0. No application code changes.
+
 ## [2.1.0] - 2026-12-23
 
 ### Added

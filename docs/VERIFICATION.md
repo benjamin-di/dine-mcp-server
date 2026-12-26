@@ -92,12 +92,12 @@ Its metadata read counts toward the pre-dispatch request estimate; an over-budge
 is refused before any provider read. A cached calendar remains reusable after metadata refresh,
 and explicit closed-day shortcuts still need no provider requests.
 
-`uv build --wheel` builds a candidate. Smoke-test it in an isolated environment with places
+`uv build --wheel` builds a candidate. Use a clean `dist/` containing only that wheel. Smoke-test it in an isolated environment with places
 disabled and a fresh private state directory, for example:
 
 ```sh
-DINE_PLACES=none DINE_STATE_DIR=/tmp/dine-wheel-smoke \
-  uv run --offline --isolated --no-project --with ./dist/dine_mcp-0.2.10-py3-none-any.whl dine-mcp status
+DINE_PLACES=none DINE_STATE_DIR="$(mktemp -d)" \
+  uv run --offline --isolated --no-project --with ./dist/dine_mcp-*-py3-none-any.whl dine-mcp status
 ```
 
 The `--offline` example needs cached dependency metadata/wheels; omit that flag for an initial

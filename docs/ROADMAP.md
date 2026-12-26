@@ -1,11 +1,13 @@
 # Roadmap
 
-Updated for the 0.2.10 source. This describes implementation and remaining delivery
-qualification; source checks alone do not update deployed servers or published packages. Scope remains **availability only**: no booking, holds,
-cancellation or watches.
+Dine checks availability. You book on the provider’s website. See the
+[changelog](../CHANGELOG.md) for releases and the [provider guide](PROVIDERS.md)
+for coverage and verification dates.
 
 ## Built in current source
 
+- Per-slot booking links for supported providers, contact options when a party cannot
+  book online and aggregate booking signals in status.
 - Four read tools: find, get, availability and status, with output schemas, text mirrors,
   classified errors, read-only annotations and a reviewed surface snapshot/byte budget.
 - SevenRooms, TableCheck and ResDiary guest adapters; Google place identity, booking-link
@@ -53,24 +55,6 @@ cancellation or watches.
   28/30 with two false positives); both affected cases pass three fresh runs each. Eight held-out
   tasks stay unchanged. Earlier 24/24 and three-run 72/72 evidence remain separate.
 
-## Artifact and live qualification
-
-Release 0.2.6 is published on GitHub, PyPI and the MCP Registry. Public release tests,
-fresh package installs, anonymous image provenance checks for both architectures and an
-offline amd64 image smoke passed. These checks do not qualify every provider, region or
-optional feature. Provider canaries and remote authentication/runtime acceptance need a
-supported operator environment and retain their own scope; local checks alone establish
-neither a rollout nor live provider compatibility.
-
-The 0.2.6 SevenRooms fix passed a bounded seven-date live check without unsupported two-day
-requests. That observation establishes the tested range behavior, not every venue or continued
-inventory availability. The post-release audit changes remain unreleased; prior artifact and
-live checks must not be presented as qualification of those changes.
-
-The conformance automation deliberately selects generic scenarios applicable to a four-tool
-stateless JSON server. Upstream's named demo-tool, resource, elicitation and stateful SSE scenarios
-are not claimed as implemented. Future protocol/dependency changes require reviewing this scope.
-
 ## Implemented optional capabilities
 
 - **Minimum-party handling:** cached limits affect planning; undersized parties return
@@ -101,17 +85,10 @@ are not claimed as implemented. Future protocol/dependency changes require revie
 | Full Formitable coverage, offers and widget migrations | Exhaustive experience discovery, offer eligibility/prices and explicit migration identity. Bounded positive observations are already implemented; omitted experiences remain unknown. |
 | Further regions and Korean place identity | Add requested regions and a reviewed independent place-source integration when needed. CatchTable discovery is not general map identity. |
 
-The 0.2.10 source uses public Maps 0.6.2 and locked FastMCP/FastMCP-slim 4.1.4. Security floors are also published as package requirements for unlocked wheel and source installations.
-The public Maps dependency now permits the patched 4.1 series without private overrides.
-Both runtime locks and dependency-image assertions agree. Full source, stdio/HTTP Inspector
-and applicable conformance checks passed; release, deployment and public artifact acceptance
-remain separate delivery work.
-
 ## Qualification and delivery work
 
 | Work | Remaining acceptance |
 |---|---|
-| Automatic PyPI publishing | Source builds wheel/sdist once, exercises a fresh wheel installation, transfers the tested bytes with hashes and requires the complete anonymous PyPI file set to match before Registry publication. Register the exact Trusted Publisher identity and qualify the protected tag workflow on a real release. Existing bootstrap uploads do not establish future automatic publishing. |
 | Optional providers and presentation | Current terms/permission and bounded live acceptance for experimental providers; real MCP App-host acceptance and arm64 image runtime acceptance. Offline fixtures, a synthetic App host and architecture metadata are separate evidence. |
 
 The experimental providers require current terms/permission review and live acceptance before
