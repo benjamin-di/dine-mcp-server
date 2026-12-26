@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) over the tool surface.
 
+## [2.1.3] - 2026-12-26
+
+### Changed
+
+- Start with a one-line version check. Keep provider diagnostics separate from setup.
+- Show the optional MCP Apps grid comparing three fictional restaurants over a weekend. The screenshot can be regenerated offline with the bundled view.
+
+### Upgrade
+
+- Action required: none.
+- Rollback: compatible with 2.1.2. No runtime, configuration or storage changes.
+
 ## [2.1.2] - 2026-12-26
 
 ### Fixed

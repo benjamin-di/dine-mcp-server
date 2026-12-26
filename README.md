@@ -27,14 +27,14 @@ Checking availability requires no provider API keys or restaurant accounts.
 ## Quick start
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for the `uvx` command.
-Dine requires Python 3.12 or newer. Check your installation in a terminal first.
+Dine requires Python 3.12 or newer. Run this in a terminal.
 
 ```sh
-uvx dine-mcp status
+uvx dine-mcp --version
 ```
 
-The first run downloads the package. Look for the version and three enabled providers
-in the JSON output. This check makes no requests to restaurants or booking sites.
+The first run downloads Dine and prints `dine-mcp` followed by its version.
+It makes no requests to restaurants or booking sites.
 
 ### Connect your assistant
 
@@ -133,12 +133,24 @@ uvx dine-mcp check "$venue" --date "$day" --from-time 18:00 --to-time 20:00 --pa
 - Compare up to five venues over up to seven days per call. If a search needs more
   than 20 provider requests, narrow the dates, hours or venue list.
 
-For clients that support MCP Apps, set `DINE_APPS=1` to show the optional availability
-grid. Its **Open booking page** button opens the venue page. Individual times are labels.
+## Compare several dates
+
+> Can we get closer to 7:30 if we include Saturday and Sunday?
+
+In this fictional example, Garden Room has a **7:30 pm Saturday** table and
+Harbour Grill has one **Sunday at 7:30 pm**.
+
+![Optional MCP Apps grid showing bookable times for four at three fictional restaurants from Friday to Sunday](https://raw.githubusercontent.com/benjamin-di/dine-mcp-server/v2.1.3/docs/availability.png)
+
+The [optional grid](https://github.com/benjamin-di/dine-mcp-server/blob/main/docs/SERVER.md#optional-availability-grid)
+requires an MCP Apps client and `DINE_APPS=1`. **Open booking page** takes you to
+the restaurant’s booking site, where you choose the time. The times in the grid
+are labels. Text results work without the grid.
 
 ## Supported booking sites
 
-The three sites enabled by default offer different details.
+Run `uvx dine-mcp status` to inspect provider settings without contacting booking sites.
+These three sites are enabled by default.
 
 - **SevenRooms** distinguishes bookable times from requests and can flag a card requirement.
 - **TableCheck** shows available times but doesn’t publish when new dates open.
