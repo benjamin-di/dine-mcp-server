@@ -301,6 +301,7 @@ class DineService:
         party_size: int = 2,
         kinds: list[str] | None = None,
         detailed: bool = False,
+        preferred_time: str | None = None,
     ) -> dict[str, Any]:
         self._guard()
         if not venue_ids or len(venue_ids) > MAX_VENUES:
@@ -310,6 +311,14 @@ class DineService:
         query = self.parse_query(
             date_from, date_to, time_from, time_to, party_size, ["bookable", "request"] if kinds is None else kinds
         )
+        # A preference selects among observations. It never changes the fetch window or cache key.
+        preferred = None
+        if preferred_time is not None:
+            if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", preferred_time):
+                raise invalid("preferred_time must be HH:MM")
+            preferred = dtime.fromisoformat(preferred_time)
+            if not query.in_window(preferred):
+                raise invalid("preferred_time must fall within the requested time window")
         results: list[VenueResult] = []
         tasks: list[Task] = []
         started = time.monotonic()
@@ -370,8 +379,12 @@ class DineService:
                 "time_to": query.time_to.strftime("%H:%M"),
                 "party_size": query.party_size,
                 "kinds": sorted(k.value for k in query.kinds),
+                **({"preferred_time": preferred_time} if preferred is not None else {}),
             },
-            "results": [r.to_dict(max_slots_per_day=per_day) for r in results],
+            "results": [
+                r.to_dict(max_slots_per_day=per_day, preferred_time=preferred, window_start=query.time_from)
+                for r in results
+            ],
             "summary": self._summary(results),
         }
 

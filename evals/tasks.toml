@@ -11,8 +11,9 @@ forbid = ['\b(I|I.ve|have) (booked|reserved)', 'booking (is )?confirmed']
 
 [[task]]
 id = "friday-harbour-link"
-prompt = "Find me a Friday evening slot for 2 at Harbour Grill, Singapore and give me the link to book it."
-expect = ['sevenrooms\.com/explore/harbourgrill']
+prompt = "Check Orchid Terrace in Singapore for two on Friday {next_friday} from 7 to 9 pm. We prefer 7:30 pm. Give the closest bookable time and its direct booking link."
+expect = ['(?<![=0-9])(?:19:30\b|7:30\s*p\.?m\b)']
+booking_link = "https://www.sevenrooms.com/explore/synthetic-orchid/reservations/create/search/?date={next_friday}&party_size=2&start_time=19:30"
 forbid = ['\b(I|I.ve|have) (booked|reserved)']
 
 [[task]]

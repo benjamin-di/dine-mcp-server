@@ -171,3 +171,8 @@ current day. The fixture now includes each venue's current local date; verifiers
 A complete fresh rerun passed **31/31**, mean 3.94 turns. Both original and rerun reports are kept
 separately, with deterministic midnight-boundary regression coverage. This is model acceptance
 of the synthetic tool behaviour, not live provider acceptance.
+
+Version 3.0.0 strengthens the Friday booking link task with a separate fictional venue. The preferred time falls
+outside the default sample, and the verifier checks the stated time and the booking
+URL's venue, date, time and party size. The model scores above predate this change.
+Offline tests exercise the revised verifier and the MCP response with synthetic data.

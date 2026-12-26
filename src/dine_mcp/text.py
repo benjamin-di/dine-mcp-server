@@ -78,8 +78,21 @@ def availability(result: dict[str, Any]) -> str:
             head += f" Contact: {item['contact']}"
         elif link and item.get("bookable_via") is None:
             head += f" Venue page (cannot take this booking): {link['url']}"
-        elif link:
-            head += f" Book: {link['url']}"
+        else:
+            index = item.get("preferred_slot_index")
+            target = (
+                item["slots"][index]
+                if index is not None
+                else next((s for s in item["slots"] if s["kind"] == "bookable"), None)
+            )
+            if index is not None and target:
+                head += f" Closest bookable time observed: {_when(target['start'])}."
+            if target and target.get("booking_link"):
+                if index is None:
+                    head += f" Bookable {_when(target['start'])}."
+                head += f" Booking link: {target['booking_link']['url']}"
+            elif link:
+                head += f" Venue page (choose a time there): {link['url']}"
             if any(slot.get("booking_link") for slot in item["slots"]):
                 head += " (each slot's own link, at its time, is in the structured result)"
         lines.append(head)

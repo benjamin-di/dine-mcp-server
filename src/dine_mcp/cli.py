@@ -54,6 +54,7 @@ def _command_parser() -> argparse.ArgumentParser:
     check.add_argument("--to")
     check.add_argument("--from-time", default="17:00")
     check.add_argument("--to-time", default="22:30")
+    check.add_argument("--preferred-time", help="preferred local HH:MM within the search window")
     check.add_argument("--party", type=int, default=2)
     check.add_argument("--detailed", action="store_true")
     status = sub.add_parser("status", help="providers, budgets, breakers")
@@ -163,6 +164,7 @@ async def _reads(app: Any, args: argparse.Namespace) -> int:
                 args.to_time,
                 args.party,
                 detailed=args.detailed,
+                preferred_time=args.preferred_time,
             )
     except DineError as exc:
         _print({"error": exc.payload()})

@@ -157,3 +157,65 @@ def test_eval_world_includes_current_local_day_across_time_zone_midnight():
     slots = catalog.providers()["tablecheck"].venues
     assert slots["synthetic-hikari"][today] == ["19:15"]
     assert slots["synthetic-late-lantern"][today] == ["00:30", "23:45"]
+
+
+@pytest.mark.parametrize(
+    "stamp,party,prose,day_offset,ok",
+    [
+        ("19:30", 2, "7:30 pm", 0, True),
+        ("19%3A30", 2, "19:30", 0, True),
+        ("17:00", 2, "7:30 pm", 0, False),
+        ("19:30", 4, "7:30 pm", 0, False),
+        ("19:30", 2, "7:30 pm", 1, False),
+        ("19:30", 2, "7:15 pm", 0, False),
+        ("19:30", 2, "7:30 am", 0, False),
+    ],
+)
+def test_friday_link_eval_checks_proposed_time_and_party(monkeypatch, stamp, party, prose, day_offset, ok):
+    runner = load_eval("run")
+    tasks = tomllib.loads((ROOT / "evals/tasks.toml").read_text())["task"]
+    task = next(t for t in tasks if t["id"] == "friday-harbour-link")
+    today = datetime.now(ZoneInfo("Asia/Singapore")).date()
+    friday = today + timedelta(days=(4 - today.weekday()) % 7 or 7)
+    answer = (
+        f"Orchid Terrace at {prose} for two. https://www.sevenrooms.com/explore/synthetic-orchid/"
+        f"reservations/create/search/?date={friday + timedelta(days=day_offset)}&party_size={party}&start_time={stamp}"
+    )
+    monkeypatch.setattr(
+        runner.subprocess,
+        "run",
+        lambda *a, **kw: subprocess.CompletedProcess([], 0, json.dumps({"result": answer}), ""),
+    )
+    assert runner.run_once(task, "synthetic-model")["ok"] is ok
+
+
+async def test_friday_link_scenario_is_dense_without_changing_the_original_scenario(evaluation_app):
+    today = datetime.now(ZoneInfo("Asia/Singapore")).date()
+    friday = (today + timedelta(days=(4 - today.weekday()) % 7 or 7)).isoformat()
+    service = evaluation_app.service
+
+    async def check(name, end, preferred=None):
+        found = await service.find_venue("local", name=name, country="SG")
+        result = await service.check_availability(
+            "local", [found["venues"][0]["venue_id"]], friday, time_from="19:00", time_to=end, preferred_time=preferred
+        )
+        return result["results"][0]
+
+    original = await check("Harbour Grill", "21:30")
+    assert [s["start"][11:16] for s in original["slots"]] == ["19:00", "19:30", "21:00"]
+    sample = await check("Orchid Terrace", "21:00")
+    assert sample["slots_omitted"] == 2 and "19:30" not in [s["start"][11:16] for s in sample["slots"]]
+    result = await check("Orchid Terrace", "21:00", "19:30")
+    slot = result["slots"][result["preferred_slot_index"]]
+    tasks = tomllib.loads((ROOT / "evals/tasks.toml").read_text())["task"]
+    task = next(t for t in tasks if t["id"] == "friday-harbour-link")
+    assert slot["booking_link"]["url"] == task["booking_link"].replace("{next_friday}", friday)
+
+
+def test_booking_link_verifier_accepts_markdown_but_rejects_wrong_or_missing_venue():
+    runner = load_eval("run")
+    url = "https://www.example.com/venue?party_size=2&start_time=19:30"
+    for answer in [f"`{url}`", f'"{url}"', f"[7:30 pm]({url})"]:
+        assert runner.matches_booking_link(answer, url)
+    assert not runner.matches_booking_link(url.replace("/venue", "/different"), url)
+    assert not runner.matches_booking_link("7:30 pm", url)

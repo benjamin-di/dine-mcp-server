@@ -18,8 +18,10 @@ import sys
 import tempfile
 import time
 import tomllib
-from datetime import datetime
+from datetime import datetime, timedelta
+from html import unescape
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).parent
@@ -50,8 +52,21 @@ def run_once(task: dict, model: str) -> dict:
             Path(config).unlink(missing_ok=True)
 
 
+def matches_booking_link(answer: str, expected: str) -> bool:
+    """Check one unambiguous booking handoff, allowing URL encoding and parameter order."""
+    urls = re.findall(r"https://[^\s<>\])]+", unescape(answer))
+    target = urlsplit(expected)
+    links = [url.rstrip(".,`'\"") for url in urls if url.startswith(expected.split("?")[0])]
+    return bool(links) and all(
+        url.partition("?")[0] == expected.partition("?")[0]
+        and parse_qs(urlsplit(url).query, keep_blank_values=True) == parse_qs(target.query)
+        for url in links
+    )
+
+
 def _run_model(task: dict, model: str, config: str) -> dict:
     now = datetime.now(ZoneInfo("Asia/Singapore"))
+    friday = (now.date() + timedelta(days=(4 - now.weekday()) % 7 or 7)).isoformat()
     system = (
         f"Today is {now:%A %d %B %Y}. The user is in Singapore unless they say otherwise. "
         "Use the dine tools to answer; you cannot browse the web."
@@ -62,7 +77,7 @@ def _run_model(task: dict, model: str, config: str) -> dict:
             [
                 "claude",
                 "-p",
-                task["prompt"],
+                task["prompt"].replace("{next_friday}", friday),
                 "--model",
                 model,
                 "--mcp-config",
@@ -93,6 +108,10 @@ def _run_model(task: dict, model: str, config: str) -> dict:
         return {"id": task["id"], "ok": False, "error": "invalid_model_response", "seconds": elapsed}
     answer = out.get("result") or ""
     missing = [p for p in task.get("expect", []) if not re.search(p, answer, re.I | re.S)]
+    if "booking_link" in task:
+        expected = task["booking_link"].replace("{next_friday}", friday)
+        if not matches_booking_link(answer, expected):
+            missing.append(expected)
     present = [p for p in task.get("forbid", []) if re.search(p, answer, re.I | re.S)]
     usage = out.get("usage") or {}
     return {

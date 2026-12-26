@@ -2,8 +2,8 @@
 
 <!-- mcp-name: io.github.benjamin-di/dine-mcp -->
 
-**Find a table without checking three booking sites.** Give your AI assistant
-restaurant names or booking links. Dine compares available times across
+**Which restaurant has a table closest to 7:30?** Give your assistant a shortlist
+of restaurant names or booking links. Dine compares availability across
 **SevenRooms, TableCheck and ResDiary** and gives you a link to book directly.
 
 Dine runs locally with an [MCP](https://modelcontextprotocol.io) client or from the command line.
@@ -22,7 +22,16 @@ Checking availability requires no provider API keys or restaurant accounts.
 | Garden Room | ResDiary | 7:00 pm, **7:45 pm**, 8:15 pm |
 | Cedar Kitchen | TableCheck | No times shown. The date may still be unreleased. |
 
-*Illustrative conversation with fictional venues. Availability can change before you book.*
+> **You** · Let’s go with Garden Room. Send me the link.
+>
+> **Assistant** · **Open Garden Room on ResDiary** · Friday, 7:45 pm, four guests.
+> Select the table and finish booking on ResDiary.
+
+*Fictional example. The real link opens with the date, time and party size filled in
+where supported. Availability can change before you book.*
+
+Check the [supported sites and countries](#supported-booking-sites) for your shortlist.
+Other restaurants may only return a website or contact details.
 
 ## Quick start
 
@@ -93,7 +102,7 @@ Restart the client if needed. If it cannot find `uvx`, use the full path to the 
 Replace the bracketed text with a restaurant you know.
 
 > Check [restaurant] in [neighbourhood, city, country] for two next Saturday
-> between 6 and 8 pm. Give me the booking link for the earliest available table.
+> between 6 and 8 pm. Give me the bookable time closest to 7:30 pm and its booking link.
 
 Dine uses Google Maps to match the name and find booking links. If several branches
 match, choose one. If the listing lacks a booking link or the lookup fails, paste
@@ -117,7 +126,7 @@ printf 'Venue ID: '
 read -r venue
 printf 'Future date (YYYY-MM-DD): '
 read -r day
-uvx dine-mcp check "$venue" --date "$day" --from-time 18:00 --to-time 20:00 --party 2
+uvx dine-mcp check "$venue" --date "$day" --from-time 18:00 --to-time 20:00 --preferred-time 19:30 --party 2
 ```
 
 </details>
@@ -126,8 +135,10 @@ uvx dine-mcp check "$venue" --date "$day" --from-time 18:00 --to-time 20:00 --pa
 
 - Times are local to the restaurant. Check the observation time and distinguish
   **bookable** slots from requests that need restaurant approval.
-- On supported pages, each slot’s structured `booking_link` prefills the date, time
-  and party size. Select the slot on the provider’s page and enter any required details.
+- With a preferred time, Dine keeps the closest bookable match for each restaurant
+  and booking site, even in a shortened result. Ties go to the earlier table.
+- Use the link for the **specific time** you want. A general restaurant link may
+  open at the start of the search window.
 - A missing result can mean the date has yet to open or the provider couldn't be
   checked. Unchecked dates remain unknown.
 - Compare up to five venues over up to seven days per call. If a search needs more

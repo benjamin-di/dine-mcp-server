@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) over the tool surface.
 
+## [3.0.0] - 2026-12-26
+
+_Version policy: Changes to MCP server instructions and the optional Apps discovery profile require a major release. Existing tool calls remain valid._
+
+### Changed
+
+- Refresh MCP instructions and the Apps profile to explain preferred times and slot links. Clients that match discovery metadata exactly should refresh it.
+- Text results replace the generic `Book:` label with a time and booking link or a labelled venue page. Programs parsing prose should use the selected slot’s structured `booking_link` instead.
+
+### Added
+
+- Ask `dine_check_availability` for a preferred local time with `preferred_time` (CLI `check --preferred-time`). Even short results keep the closest observed bookable table for each venue and channel. With a preference, `preferred_slot_index` identifies that slot or is null if none qualifies.
+
+### Fixed
+
+- Open supported booking pages at the time shown in the text result, with the selected date and party size.
+
+### Upgrade
+
+- Action required: refresh pinned discovery snapshots and update any parsers of the old text label. Other MCP and CLI clients can upgrade directly from any 2.x release, including skipped versions. No configuration, dependency or storage migration is needed.
+- Rollback: compatible with 2.1.3. Reinstall that version, refresh discovery and omit `preferred_time` and `--preferred-time`. The old version lacks the index and can omit the preferred slot. No data restore is needed.
+
 ## [2.1.3] - 2026-12-26
 
 ### Changed

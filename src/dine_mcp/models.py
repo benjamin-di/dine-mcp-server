@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import re
 from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -164,7 +165,22 @@ class Channel:
         }
 
 
-def spread_per_day(slots: list[Slot], limit: int) -> list[Slot]:
+def closest_bookable(slots: list[Slot], preferred: time, window_start: time) -> Slot | None:
+    """Compare local clocks on the same service day, including the part after midnight."""
+
+    def offset(at: time) -> datetime:
+        return datetime.combine(date.min, at) + timedelta(days=int(at < window_start))
+
+    target = offset(preferred)
+    # Results are chronological. A tie keeps the earliest observation in slot order.
+    return min(
+        (s for s in slots if s.kind == SlotKind.BOOKABLE),
+        key=lambda s: abs(offset(datetime.fromisoformat(s.start).time()) - target),
+        default=None,
+    )
+
+
+def spread_per_day(slots: list[Slot], limit: int, preferred_index: int | None = None) -> list[Slot]:
     """At most ``limit`` slots per calendar day, spread evenly from the day's first to its last.
 
     Keeping only the earliest slots would hide the later part of the requested window.
@@ -177,10 +193,16 @@ def spread_per_day(slots: list[Slot], limit: int) -> list[Slot]:
         count = len(indexes)
         if count <= limit:
             chosen.update(indexes)
-        elif limit == 1:
-            chosen.add(indexes[0])
-        elif limit > 1:
-            chosen.update(indexes[round(n * (count - 1) / (limit - 1))] for n in range(limit))
+            continue
+        if limit <= 0:
+            continue
+        sample = [indexes[0]] if limit == 1 else [indexes[round(n * (count - 1) / (limit - 1))] for n in range(limit)]
+        if preferred_index is not None and preferred_index in indexes and preferred_index not in sample:
+            # Keep both ends of the window when the budget permits.
+            candidates = sample[1:-1] if limit > 2 else sample
+            sample.remove(min(candidates, key=lambda i: abs(i - preferred_index)))
+            sample.append(preferred_index)
+        chosen.update(sample)
     return [slot for index, slot in enumerate(slots) if index in chosen]
 
 
@@ -215,11 +237,14 @@ class VenueResult:
             return "phone" if any(PHONE.fullmatch(part) for part in parts) else "contact"
         return None  # the page cannot take this booking and no contact is known
 
-    def to_dict(self, *, max_slots_per_day: int | None = None) -> dict[str, Any]:
+    def to_dict(
+        self, *, max_slots_per_day: int | None = None, preferred_time: time | None = None, window_start: time = time.min
+    ) -> dict[str, Any]:
         slots = self.slots
+        preferred = closest_bookable(slots, preferred_time, window_start) if preferred_time is not None else None
         omitted = 0
         if max_slots_per_day is not None:
-            kept = spread_per_day(slots, max_slots_per_day)
+            kept = spread_per_day(slots, max_slots_per_day, slots.index(preferred) if preferred else None)
             omitted = len(slots) - len(kept)
             slots = kept
         return {
@@ -230,6 +255,11 @@ class VenueResult:
             "time_zone": self.time_zone,
             "slots": [slot.to_dict() for slot in slots],
             "slots_omitted": omitted,
+            **(
+                {"preferred_slot_index": slots.index(preferred) if preferred is not None and slots else None}
+                if preferred_time is not None
+                else {}
+            ),
             "coverage": {"dates_checked": self.dates_checked, "dates_not_checked": self.dates_not_checked},
             "observed_at": self.observed_at,
             "served_from": self.served_from,

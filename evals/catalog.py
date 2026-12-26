@@ -40,6 +40,13 @@ EVERY = {d: ["18:00", "20:30"] for d in range(6)}  # Mon-Sat; Sunday none
 
 PLACES = [
     Place(
+        "ChIJ_eval_orchid_terrace00",
+        "Orchid Terrace",
+        address="Synthetic Lane, Singapore",
+        time_zone="Asia/Singapore",
+        reservation_links=(("https://www.sevenrooms.com/reservations/synthetic-orchid", "sevenrooms.com"),),
+    ),
+    Place(
         "ChIJ_eval_harbour_grill00",
         "Harbour Grill",
         address="8 Pier Road, Raffles Place, Singapore",
@@ -184,6 +191,7 @@ def providers() -> dict[str, FakeProvider]:
     hk, tokyo, london = "Asia/Singapore", "Asia/Tokyo", "Europe/London"
     seven = PushbackProvider("sevenrooms", rules=BookingRules(window_days=30, max_party=8))
     seven.venues = {
+        "synthetic-orchid": weekly(hk, {FRI: ["19:00", "19:15", "19:30", "19:45", "20:00", "20:15", "20:30", "20:45"]}),
         "harbourgrill": weekly(
             hk, {FRI: ["19:00", "19:30", "21:00"], SAT: ["17:30"], **{d: ["18:00", "18:15"] for d in range(4)}}
         ),
