@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) over the tool surface.
 
+## [2.1.2] - 2026-12-26
+
+### Fixed
+
+- Name searches now use the same booking links on first and repeat checks. Place details take precedence. A matching search result can supply missing links without extending the life of cached details.
+- A late lookup preserves fresh details saved by another client. Conflicting Google place IDs prompt clarification.
+- Show how to compare restaurants by name, use booking links as a fallback and expand setup instructions for each client.
+
+### Upgrade
+
+- Action required: none.
+- Rollback: compatible with 2.1.1. Existing cached links keep their original expiry. No storage or configuration changes.
+
 ## [2.1.1] - 2026-12-26
 
 ### Fixed

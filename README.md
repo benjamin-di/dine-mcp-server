@@ -2,19 +2,19 @@
 
 <!-- mcp-name: io.github.benjamin-di/dine-mcp -->
 
-**Which restaurant has a table for four on Friday?** Compare available times across
-**SevenRooms, TableCheck and ResDiary** in one conversation. Dine checks public booking
-pages and gives you a link to finish the reservation yourself.
+**Find a table without checking three booking sites.** Give your AI assistant
+restaurant names or booking links. Dine compares available times across
+**SevenRooms, TableCheck and ResDiary** and gives you a link to book directly.
 
-Runs locally with an [MCP](https://modelcontextprotocol.io) client or from the command line.
-No provider API keys or restaurant accounts are needed to check availability.
-**Dine never books, holds or cancels a table.**
+Dine runs locally with an [MCP](https://modelcontextprotocol.io) client or from the command line.
+Checking availability requires no provider API keys or restaurant accounts.
+**You make the reservation.** Dine never books, holds or cancels a table.
 
-> **You** · Here are three booking links. Which restaurants can seat four next Friday
-> between 7 and 9 pm? Show bookable times only. We’d prefer 7:30.
+> **You** · Can Harbour Grill, Garden Room or Cedar Kitchen in Singapore seat four
+> next Friday between 7 and 9 pm? We’d prefer 7:30. Show bookable times only.
 >
-> **Assistant** · Harbour Grill at 7:15 and Garden Room at 7:45 are equally close.
-> Garden Room also has a 7 pm table.
+> **Assistant** · Two options are within 15 minutes of 7:30. Harbour Grill has a
+> table at **7:15 pm** and Garden Room has one at **7:45 pm**.
 
 | Restaurant | Booking site | Friday evening, local time |
 |---|---|---|
@@ -38,21 +38,28 @@ in the JSON output. This check makes no requests to restaurants or booking sites
 
 ### Connect your assistant
 
-Choose **one** setup. Your client starts the server for you.
+Choose your client below. It starts Dine for you.
 
-**Claude Code**
+<details>
+<summary><strong>Claude Code</strong></summary>
 
 ```sh
 claude mcp add dine -- uvx dine-mcp --transport stdio
 ```
 
-**Codex**
+</details>
+
+<details>
+<summary><strong>Codex</strong></summary>
 
 ```sh
 codex mcp add dine -- uvx dine-mcp --transport stdio
 ```
 
-**Claude Desktop or Cursor**
+</details>
+
+<details>
+<summary><strong>Claude Desktop or Cursor</strong></summary>
 
 Merge the `dine` entry into `mcpServers` in `claude_desktop_config.json` (Claude Desktop)
 or `.cursor/mcp.json` (Cursor). Keep any other servers you already use.
@@ -68,26 +75,32 @@ or `.cursor/mcp.json` (Cursor). Keep any other servers you already use.
 }
 ```
 
-**VS Code** (with the `code` command in a POSIX shell)
+</details>
+
+<details>
+<summary><strong>VS Code (POSIX shell with the code command)</strong></summary>
 
 ```sh
 code --add-mcp '{"name":"dine","command":"uvx","args":["dine-mcp","--transport","stdio"]}'
 ```
 
+</details>
+
 Restart the client if needed. If it cannot find `uvx`, use the full path to the executable.
 
 ### Check your first table
 
-Paste a restaurant’s public booking link into the conversation with this request.
+Replace the bracketed text with a restaurant you know.
 
-> Check this link for two people next Saturday between 6 and 8 pm.
-> Give me the booking link for the earliest available table.
+> Check [restaurant] in [neighbourhood, city, country] for two next Saturday
+> between 6 and 8 pm. Give me the booking link for the earliest available table.
 
-You can also give the restaurant name, neighbourhood and country. Dine uses Google Maps
-to find the right branch and its reservation links. If several places match, choose one
-before checking times.
+Dine uses Google Maps to match the name and find booking links. If several branches
+match, choose one. If the listing lacks a booking link or the lookup fails, paste
+the restaurant’s SevenRooms, TableCheck or ResDiary URL with the same request.
 
-### Use the CLI without an assistant
+<details>
+<summary><strong>Use the CLI without an assistant</strong></summary>
 
 In a POSIX shell, paste a supported booking URL when prompted. Copy the returned
 `venue_id` for the correct restaurant into the second step. If `venues` is empty,
@@ -107,6 +120,8 @@ read -r day
 uvx dine-mcp check "$venue" --date "$day" --from-time 18:00 --to-time 20:00 --party 2
 ```
 
+</details>
+
 ## What the results mean
 
 - Times are local to the restaurant. Check the observation time and distinguish
@@ -114,7 +129,7 @@ uvx dine-mcp check "$venue" --date "$day" --from-time 18:00 --to-time 20:00 --pa
 - On supported pages, each slot’s structured `booking_link` prefills the date, time
   and party size. Select the slot on the provider’s page and enter any required details.
 - A missing result can mean the date has yet to open or the provider couldn't be
-  checked. Unchecked dates remain unknown. TableCheck can show unreleased dates as full.
+  checked. Unchecked dates remain unknown.
 - Compare up to five venues over up to seven days per call. If a search needs more
   than 20 provider requests, narrow the dates, hours or venue list.
 
@@ -123,10 +138,19 @@ grid. Its **Open booking page** button opens the venue page. Individual times ar
 
 ## Supported booking sites
 
-SevenRooms, TableCheck and ResDiary are enabled by default. Coverage depends on the
-restaurant’s booking system. The four experimental providers below are **off by default**.
-Listing mode offers discovery or links only. Other venues may return a website or contact
-details instead of times.
+The three sites enabled by default offer different details.
+
+- **SevenRooms** distinguishes bookable times from requests and can flag a card requirement.
+- **TableCheck** shows available times but doesn’t publish when new dates open.
+- **ResDiary** can include seating areas with available times.
+
+Coverage depends on the restaurant’s booking system. Other venues may return only a
+booking page, website or contact details.
+
+<details>
+<summary>All providers, countries and verification dates</summary>
+
+Experimental providers are off by default. Listing mode offers discovery or links only.
 
 <!-- providers:start -->
 | Provider | Countries | Mode | Maturity | Last verified live |
@@ -139,6 +163,8 @@ details instead of times.
 | TableCheck | JP, HK, SG, KR, TW, TH, AU, GB, US | public | beta | 2026-10-29 |
 | Zenchef | FR, NL, BE, GB, DE, CH, ES, IT | public | experimental | unverified |
 <!-- providers:end -->
+
+</details>
 
 ## Responsible use
 

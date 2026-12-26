@@ -261,8 +261,12 @@ class Resolver:
             raise PlaceSourceError("no_place_source")
         place = await self.places.get(place_id)
         if place is not None:
-            self.store.cache_place(place.place_id, place.to_cache())
-        return place
+            # Alternate inputs such as hex IDs can resolve to a canonical Google ID.
+            # A canonical ID must never silently resolve to another branch.
+            if place_id.startswith("ChIJ") and place.place_id != place_id:
+                raise PlaceSourceError("place_id_mismatch")
+            return Place.from_cache(self.store.cache_place(place.place_id, place.to_cache(), if_missing=True))
+        return None
 
     async def from_place_id(self, place_id: str, person: str = "local") -> Resolution:
         place = await self.place(place_id)
@@ -288,19 +292,24 @@ class Resolver:
         resolved: list[dict[str, Any]] = []
         candidates = scored
         if best_score >= CONFIDENT and best_score - runner_up >= MARGIN:
-            # Search rows are sparse even when they have a booking link. Keep fresh details
-            # and their original TTL, or fetch details before falling back to the search row.
-            cached = self.store.cached_place(best.place_id)
-            if cached is not None and best.reservation_links:
-                cached["reservation_links"] = [list(link) for link in best.reservation_links]
-                self.store.cache_place(best.place_id, cached, fetched_at=self.store.place_fetched_at(best.place_id))
             try:
                 full = await self.place(best.place_id)
-            except PlaceSourceError:
+            except PlaceSourceError as exc:
+                if exc.code == "place_id_mismatch":
+                    return Resolution(
+                        [],
+                        [Candidate(best.name, best.place_id, best.address, best.category, best_score)],
+                        "Place details identify a different venue. Check the branch or use its booking link.",
+                    )
                 full = None
             if full is None:
-                full = best
-                self.store.cache_place(best.place_id, best.to_cache())
+                full = Place.from_cache(self.store.cache_place(best.place_id, best.to_cache(), if_missing=True))
+            if full.place_id == best.place_id and not full.reservation_links and best.reservation_links:
+                # Details take precedence on both cold and warm lookups. Save the
+                # supplement for venue_view and availability, which reread the place.
+                updated = self.store.fill_place_links(best.place_id, best.reservation_links)
+                if updated is not None:
+                    full = Place.from_cache(updated)
             resolved.append(
                 {
                     "venue_id": await self.enrich(full, person),

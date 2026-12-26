@@ -22,6 +22,12 @@ a pinned provider operation verifies the matched venue. Names resolve only when 
 clearly (similarity at least 0.85, 0.1 ahead of the next candidate). Otherwise candidates and their
 place ids are returned. Curated facts can add contact channels or release rules.
 
+When Google Maps search and place details list different booking links, Dine keeps
+the details. If the details have no links, Dine can fill the gap from a search result
+with the same place ID. These links expire with the original place details. Repeating a
+search leaves the expiry unchanged. If the detail lookup fails, Dine can use the search
+result alone. A conflicting canonical place ID requires clarification.
+
 With `DINE_WEBSITE_DISCOVERY=1`, an otherwise contact-only place can acquire a provisional booking
 channel from its source-owned website. The source must match the current cached place details;
 model-supplied URLs never enter the website reader. One static HTML page is parsed for supported

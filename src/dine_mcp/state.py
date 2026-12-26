@@ -205,17 +205,38 @@ class Store:
 
     def cached_place(self, place_id: str) -> dict[str, Any] | None:
         row = self._one("SELECT data, fetched_at FROM place_cache WHERE place_id=?", place_id)
-        if not row or time.time() - row[1] > PLACE_TTL:
+        if not row or time.time() - row[1] >= PLACE_TTL:
             return None
         return json.loads(row[0])
 
-    def cache_place(self, place_id: str, data: dict[str, Any], *, fetched_at: float | None = None) -> None:
+    def cache_place(
+        self, place_id: str, data: dict[str, Any], *, fetched_at: float | None = None, if_missing: bool = False
+    ) -> dict[str, Any]:
+        """On a lookup miss, keep a fresh row another client published during the fetch."""
         with self._tx() as db:
+            now = time.time()
+            db.execute("DELETE FROM place_cache WHERE fetched_at <= ?", (now - PLACE_TTL,))
+            if if_missing:
+                row = db.execute("SELECT data FROM place_cache WHERE place_id=?", (place_id,)).fetchone()
+                if row:
+                    return json.loads(row[0])
             db.execute(
                 "INSERT OR REPLACE INTO place_cache VALUES (?,?,?)",
-                (place_id, json.dumps(data), time.time() if fetched_at is None else fetched_at),
+                (place_id, json.dumps(data), now if fetched_at is None else fetched_at),
             )
-            db.execute("DELETE FROM place_cache WHERE fetched_at < ?", (time.time() - PLACE_TTL,))
+            return data
+
+    def fill_place_links(self, place_id: str, links: tuple[tuple[str, str], ...]) -> dict[str, Any] | None:
+        """Fill an empty booking list without replacing newer details or renewing their lifetime."""
+        with self._tx() as db:
+            row = db.execute("SELECT data, fetched_at FROM place_cache WHERE place_id=?", (place_id,)).fetchone()
+            if not row or time.time() - row[1] >= PLACE_TTL:
+                return None
+            data: dict[str, Any] = json.loads(row[0])
+            if not data.get("reservation_links"):
+                data["reservation_links"] = [list(link) for link in links]
+                db.execute("UPDATE place_cache SET data=? WHERE place_id=?", (json.dumps(data), place_id))
+            return data
 
     def cached_website(self, place_id: str, url: str) -> dict[str, Any] | None:
         if not self.website_discovery:
