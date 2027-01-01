@@ -14,7 +14,7 @@ dependencies = [
     "httpx>=0.27,<0.29",
     "filelock>=4.3.0,<5",
     # Venue identity and booking links from Google Maps, through maps-mcp's library interface.
-    "google-maps-keyless-mcp>=0.6.2,<0.7",
+    "google-maps-keyless-mcp>=0.6.2,<0.8",
     "tzdata>=2025.2",
     # Publish security floors for unlocked wheel/sdist installs as well as uv.
     "starlette>=1.3.1,<2",
