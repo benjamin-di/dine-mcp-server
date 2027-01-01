@@ -421,7 +421,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.0" },
     { name = "fastmcp", specifier = "==4.1.4" },
     { name = "filelock", specifier = ">=4.3.0,<5" },
-    { name = "google-maps-keyless-mcp", specifier = ">=0.6.2,<0.7" },
+    { name = "google-maps-keyless-mcp", specifier = ">=0.6.2,<0.8" },
     { name = "httpx", specifier = ">=0.27,<0.29" },
     { name = "idna", specifier = ">=3.15" },
     { name = "joserfc", specifier = ">=1.6.8" },
@@ -561,7 +561,7 @@ wheels = [
 
 [[package]]
 name = "google-maps-keyless-mcp"
-version = "0.6.2"
+version = "0.7.7"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastmcp" },
@@ -569,9 +569,9 @@ dependencies = [
     { name = "pillow" },
     { name = "tzdata" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/60/f9e9ad38041a8ace7970d75744e36b7db83b7529d87c71d2cde0955bfbfd/google_maps_keyless_mcp-0.6.2.tar.gz", hash = "sha256:448d146cb111b3d7563d9273987946626b9c66b5e561757dd2e8dd114991162b", size = 294413, upload-time = "2026-10-31T06:44:09.059Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/00/0c2d131ab7b63cad4867c4e369c5f40b65606689c93fad427ed378388eac/google_maps_keyless_mcp-0.7.7.tar.gz", hash = "sha256:54d004af82ea7db8e10c56aaab4c9a91db590c4a49bab0a523d8d7737cb76c66", size = 644503, upload-time = "2026-12-26T09:35:10.061Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/51/55/7c59517e8d3b2bad8930f6cee0f0dc36e4b965f0f9855291d918c52a0efb/google_maps_keyless_mcp-0.6.2-py3-none-any.whl", hash = "sha256:749383c1c2730a342ed0e37a0f66dd19ab97dbe7ca3c2afeb9b214fe799842cc", size = 134535, upload-time = "2026-10-31T06:44:07.884Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/c5/405a5a94c4d41e2129d3e9aafa6212ad2d1c29f94e69de16dee6be0b383a/google_maps_keyless_mcp-0.7.7-py3-none-any.whl", hash = "sha256:d77e1a98f4f7c6cbacc2c501108642ca3c3086eeb26cd5cc6b2e4d8aba3ed2f6", size = 132955, upload-time = "2026-12-26T09:35:08.851Z" },
 ]
 
 [[package]]
